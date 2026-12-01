@@ -28,17 +28,18 @@ Click the green **Code** button at the top of this page → **Download ZIP**. Un
 | `notes/SQL_NOTES_FUNCTIONS.pdf` | Functions in PL/pgSQL: CREATE FUNCTION, calling a function inside a SELECT and on every row, parameters, DECLARE and SELECT INTO, IF / ELSIF / ELSE, return types (TEXT, NUMERIC, INT, BOOLEAN, DATE), RETURNS TABLE read with SELECT * FROM, DEFAULT values, CREATE OR REPLACE, DROP FUNCTION, a function that inserts and catches its own errors; three LeetCode problems (176, 177 Nth Highest Salary as a function, 1873, 1667) solved with the day's tools. 15 practice questions with answers, plus 5 LeetCode problems to submit. |
 | `notes/SQL_NOTES_PROCEDURES.pdf` | Stored procedures (one-hour class): CREATE PROCEDURE and CALL, why SELECT refuses a procedure, IN parameters, the class-8 money transfer as one CALL, an UPDATE that silently matches no row, RAISE EXCEPTION for your own rules, IF NOT FOUND, OUT and INOUT parameters (and the NULL placeholder in the CALL), COMMIT inside a procedure and the two cases where it is refused. 12 practice questions with answers. |
 | `notes/SQL_NOTES_INDEXES_SECURITY.pdf` | Query plans: EXPLAIN and EXPLAIN ANALYZE, reading cost / rows / actual time / Rows Removed by Filter, Seq Scan on a 100,000-row table; indexes: CREATE INDEX, Index Scan, Bitmap Heap Scan + Bitmap Index Scan, when the planner ignores an index (most rows wanted, a function around the column, a one-page table), an index removing a sort, what an index costs in space and on every INSERT, DROP INDEX, B-tree vs hash (GIN, GiST, BRIN by name); access control: CREATE ROLE, SET ROLE / RESET ROLE, GRANT, REVOKE, a LOGIN role made a member of a group, a view as a security tool, SECURITY DEFINER on a procedure. 15 practice questions with answers. |
+| `notes/SQL_NOTES_RETAILMART_1.pdf` | The RetailMart project, part 1: meeting a dataset you did not build (what one row is, how the six tables link, what the columns contain, six data-quality checks, the data dictionary), the business KPIs with written definitions (revenue, orders, average order value, units, gross margin, cancellation and return rate, repeat rate, revenue per square foot), the same figures by shop, category and month, this year against last with FILTER, and turning the owner's questions into queries. 15 practice questions with answers. |
 
 ## Setting up the tables (do this once, and again whenever your tables break)
 
 1. Open pgAdmin → **Servers → PostgreSQL 17** → enter the password you chose when you installed PostgreSQL.
 2. If you do not have a database called `sql_class` yet: right-click **Databases → Create → Database**, name it `sql_class`, Save.
 3. Click `sql_class` once so it is highlighted → menu **Tools → Query Tool**. The tab title must show `sql_class`.
-4. Open `setup/class13_setup.sql` in Notepad, select all, copy, paste into the Query Tool.
-5. Press **F5**. It takes a second or two (it builds a table of 100,000 rows). The Messages tab may first say *WARNING: there is no transaction in progress* and a few *NOTICE: … does not exist, skipping* lines (all fine: the file first closes any open transaction and removes things that may not be there yet), then `ANALYZE` and *Query returned successfully*.
-6. Right-click **Tables → Refresh**. You should see: students, courses, enrollments, payments, accounts, admissions_sheet, admissions_1nf, students_n, courses_n, enrollments_n, instructors_n, lc_employee, lc_employees, lc_users, receipts, customers, orders, orders_bad, shirts, trousers, morning_batch, evening_batch.
+4. Open `setup/class14_setup.sql` in Notepad, select all, copy, paste into the Query Tool.
+5. Press **F5**. It takes a few seconds (it builds a table of 100,000 rows and the RetailMart project tables). The Messages tab may first say *WARNING: there is no transaction in progress* and a few *NOTICE: … does not exist, skipping* lines (all fine: the file first closes any open transaction and removes things that may not be there yet), then `ANALYZE` and *Query returned successfully*.
+6. Right-click **Tables → Refresh**. You should see: students, courses, enrollments, payments, accounts, admissions_sheet, admissions_1nf, students_n, courses_n, enrollments_n, instructors_n, lc_employee, lc_employees, lc_users, receipts, shirts, trousers, morning_batch, evening_batch, and the six RetailMart tables: stores, categories, products, customers, orders, order_items.
 
-`class13_setup.sql` builds the **current** state of all tables, removes every view and materialized view, removes **every function and procedure** you have written (so the names in the class files are free again), removes the roles made in class 13 (reception, ravi, auditor, finance) and the indexes added to receipts, and is safe to run as many times as you like. The older files are kept only if you want to replay an earlier class exactly as it was:
+`class14_setup.sql` builds the **current** state of all tables, removes every view and materialized view, removes **every function and procedure** you have written (so the names in the class files are free again), removes the roles made in class 13 (reception, ravi, auditor, finance) and the indexes added to receipts, builds the RetailMart project tables, and is safe to run as many times as you like. From class 14 on, the small class-3 tables `customers`, `orders` and `orders_bad` are replaced by the project's `customers` and `orders`; to replay class 3, use `class3_setup.sql`. The older files are kept only if you want to replay an earlier class exactly as it was:
 
 | Setup file | Builds the tables as they were at |
 |---|---|
@@ -53,7 +54,8 @@ Click the green **Code** button at the top of this page → **Download ZIP**. Un
 | `setup/class10_setup.sql` | the start of class 10 (adds the four tables designed in class 9, ready-made; removes all views) |
 | `setup/class11_setup.sql` | the start of class 11 (adds three small LeetCode tables, lc_employee, lc_employees, lc_users; also removes the functions written in class 11) |
 | `setup/class12_setup.sql` | the start of class 12 (same tables; removes every function and procedure) |
-| `setup/class13_setup.sql` | the start of class 13 (adds receipts, 100,000 rows made by a formula, identical on every computer; removes the class-13 roles and every function, procedure and view; ends with ANALYZE) — **use this one** |
+| `setup/class13_setup.sql` | the start of class 13 (adds receipts, 100,000 rows made by a formula, identical on every computer; removes the class-13 roles and every function, procedure and view; ends with ANALYZE) |
+| `setup/class14_setup.sql` | the start of class 14 (adds the six RetailMart tables: 8 stores, 6 categories, 30 products, 400 members, 2,900 orders and 6,239 order lines, all built by a formula so every computer has identical data; replaces the class-3 customers / orders / orders_bad tables) — **use this one** |
 
 ## Replaying a class with the snippets
 
@@ -63,6 +65,8 @@ Click the green **Code** button at the top of this page → **Download ZIP**. Un
 4. Compare your result with the comment above the statement.
 
 Do not run the whole file at once. Some statements are marked `FAILS ON PURPOSE`; the first error cancels everything else in the run.
+
+From class 14 on, the files work on the **RetailMart** project tables (stores, categories, products, customers, orders, order_items). Every statement in class 14 is a SELECT: nothing changes the data, nothing fails on purpose, and the practice set needs no setup re-run. Because the data is built by a formula, your numbers match the comments exactly.
 
 In class 13, an `EXPLAIN` statement returns its **plan** in Data Output, one line per row, under a column called QUERY PLAN (widen the column). Compare the **shape** of your plan with the comment (Seq Scan, Index Scan, Bitmap Heap Scan, Limit); the cost numbers and milliseconds depend on your computer and will differ. `EXPLAIN ANALYZE` really runs the statement. Part S switches you into a less powerful role with `SET ROLE`; every such step ends with `RESET ROLE`. If something says *permission denied* when it should not, run `RESET ROLE;` and try again.
 
@@ -88,6 +92,7 @@ From class 8 on, some steps are **transactions**: `BEGIN;`, then one or more cha
 | 11 | Functions in PL/pgSQL: parameters, variables, IF, return types, RETURNS TABLE, DEFAULT, OR REPLACE, DROP, a function with EXCEPTION; LeetCode 176, 177, 1873, 1667 | `class11_setup.sql` | `snippets/class11_inclass_snippets.sql` (practice set at the bottom; run Parts F, D, T, C, L in order) | Notes 10 (Functions) |
 | 12 | Stored procedures (one hour): CREATE PROCEDURE, CALL, IN / OUT / INOUT parameters, RAISE EXCEPTION, IF NOT FOUND, COMMIT inside a procedure | `class12_setup.sql` | `snippets/class12_inclass_snippets.sql` (practice set at the bottom; run Parts P, T, O, C in order) | Notes 11 (Procedures) |
 | 13 | Query plans: EXPLAIN, EXPLAIN ANALYZE; indexes: CREATE INDEX, when the planner uses one and when it does not, their cost, DROP INDEX, B-tree vs hash; access control: roles, GRANT, REVOKE, SET ROLE, a view and a procedure as security tools | `class13_setup.sql` | `snippets/class13_inclass_snippets.sql` (practice set at the bottom; run the setup again before it; run Parts E, I, S in order) | Notes 12 (Indexes and Security) |
+| 14 | RetailMart project part 1: schema walkthrough (one row of each table, the links, one receipt in full, data-quality checks, the data dictionary); KPIs (revenue, orders, AOV, units, margin, by shop / category / month, year against year); problem statements (from the owner's question to a query) | `class14_setup.sql` | `snippets/class14_inclass_snippets.sql` (practice set at the bottom; every statement is a SELECT, so no setup re-run is needed) | Notes 13 (RetailMart 1) |
 
 ## Three rules for pgAdmin
 
@@ -99,24 +104,34 @@ From class 8 on, some steps are **transactions**: `BEGIN;`, then one or more cha
 
 | You see | Do this |
 |---|---|
-| `relation "students" does not exist` or `relation "accounts" does not exist` | Check the tab title says `sql_class`, then run `class13_setup.sql` again |
-| `relation "students_n" does not exist` | Run `class13_setup.sql`: it creates the four class-9 tables ready-made. (If you are replaying class 9 with `class9_setup.sql`, run the REBUILD block in `class9_inclass_snippets.sql` instead) |
-| `relation "receipts" does not exist` (class 13) | The receipts table comes only with `class13_setup.sql`. Run it |
+| `relation "students" does not exist` or `relation "accounts" does not exist` | Check the tab title says `sql_class`, then run `class14_setup.sql` again |
+| `relation "students_n" does not exist` | Run `class14_setup.sql`: it creates the four class-9 tables ready-made. (If you are replaying class 9 with `class9_setup.sql`, run the REBUILD block in `class9_inclass_snippets.sql` instead) |
+| `relation "receipts" does not exist` (class 13) | The receipts table comes with `class13_setup.sql` and later setups. Run `class14_setup.sql` |
+| `relation "stores" does not exist` (class 14) | The RetailMart tables come only with `class14_setup.sql`. Run it |
+| A class-3 snippet fails with `column "item" does not exist` | The project's orders table replaced the small class-3 one | Run `class3_setup.sql` to replay class 3, then `class14_setup.sql` to come back |
+| Revenue comes out as 4492913.00 (class 14) | No status filter: cancelled and returned lines are included | Add `WHERE o.status = 'Completed'` (or put the condition in the ON clause of a LEFT JOIN report) |
+| Average order value around 700 (class 14) | COUNT(*) counted lines after joining order_items | Use COUNT(DISTINCT o.order_id) |
+| Kochi missing from a per-store report (class 14) | Inner join from orders, or a WHERE on the orders side of a LEFT JOIN | Start FROM stores with LEFT JOINs and put the status condition in the ON clause |
+| A whole receipt missing from a per-receipt query (class 14) | Inner join to customers on a walk-in receipt (customer_id empty) | LEFT JOIN customers |
+| Pune at the top of a descending growth list (class 14) | NULL sorts first in DESC order | `ORDER BY growth_pct DESC NULLS LAST` |
+| `column "month" does not exist` in GROUP BY | An alias from the SELECT list used in GROUP BY | Repeat the expression in GROUP BY; aliases work in ORDER BY only |
+| `aggregate functions are not allowed in WHERE` | A SUM or COUNT inside WHERE | Move the condition to HAVING |
 | `relation "students_n" already exists` (class 9) | A build step was run twice. Run `class9_setup.sql` (it drops the four tables), then start Part S again |
-| `duplicate key value violates unique constraint` when running a snippet | The row already exists. Run `class13_setup.sql` to reset, then try again |
+| `duplicate key value violates unique constraint` when running a snippet | The row already exists. Run `class14_setup.sql` to reset, then try again |
 | Nothing appears after F5 | You are on the Messages tab. Click Data Output |
 | A `NOTICE` from a DO block does not appear | You are on the Data Output tab. Click Messages |
-| A result does not match the comment | Run `class13_setup.sql` to reset the data, then re-run the statement |
+| A result does not match the comment | Run `class14_setup.sql` to reset the data, then re-run the statement |
 | An EXPLAIN plan has different numbers from the comment (class 13) | Normal. Cost and milliseconds depend on the computer; only the shape (Seq Scan, Index Scan, Bitmap …) should match |
 | `Seq Scan` where the comment says `Index Scan` (class 13) | The index is missing: not created, misspelt, or already dropped. List the indexes with the I3 query and create it again |
 | `Index Scan` on a tiny table where the comment says `Seq Scan` (class 13) | The planner has no statistics for the table yet. Run `ANALYZE;` and EXPLAIN again |
 | `permission denied for table …` on something that worked a moment ago (class 13) | You are still inside a `SET ROLE`. Run `RESET ROLE;` |
 | `must be owner of table receipts` or `must be owner of procedure …` (class 13) | Same thing: still inside a `SET ROLE`. Run `RESET ROLE;` |
 | `permission denied for schema public` when a role tries CREATE TABLE (class 13) | Expected: ordinary roles may not create objects in the public schema (PostgreSQL 15 and later). Run `RESET ROLE;` |
-| `role "reception" already exists` (class 13) | Left over from an earlier run. Run `class13_setup.sql` (it removes the four class roles), or `DROP OWNED BY reception; DROP ROLE reception;` |
-| `role "…" cannot be dropped because some objects depend on it` (class 13) | The role still holds grants. Run `DROP OWNED BY role_name;` first, then `DROP ROLE role_name;` |
+| `role "reception" already exists` (class 13) | Left over from an earlier run. Run `class14_setup.sql` (it removes the four class roles), or `DROP OWNED BY reception; DROP ROLE reception;` |
+| `role "…" cannot be dropped because some objects depend on it` | The role still holds permissions. If the message adds `… objects in database X`, they are in that other database X. The current setup files skip such a role with a NOTICE and carry on, so download the latest `class14_setup.sql` and run it again. To remove the role completely: open a Query Tool on database X, run `DROP OWNED BY role_name;`, then run the setup again |
+| `NOTICE: role reception still holds privileges in another database and was left in place` | Harmless: you practised class 13 in a second database. Nothing in class 14 uses the role |
 | `unterminated dollar-quoted string` (class 11) | Only part of a CREATE FUNCTION was highlighted. Highlight from `CREATE` to `$$ LANGUAGE plpgsql;` |
-| `function "x" already exists with same argument types` | The CREATE was run twice, or (class 12) yesterday's function of that name is still there. Run `class13_setup.sql`, or use `CREATE OR REPLACE` |
+| `function "x" already exists with same argument types` | The CREATE was run twice, or (class 12) yesterday's function of that name is still there. Run `class14_setup.sql`, or use `CREATE OR REPLACE` |
 | `x() is a procedure` … `To call a procedure, use CALL.` | You wrote SELECT on a procedure. Write `CALL x();` |
 | `x(...) is not a procedure` | You wrote CALL on a function. Write `SELECT x(...);` |
 | `procedure x(integer, integer) does not exist` and x has an OUT parameter | The OUT slot needs a placeholder in the call: add `NULL` in its position |
