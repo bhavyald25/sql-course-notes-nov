@@ -25,17 +25,20 @@ Click the green **Code** button at the top of this page → **Download ZIP**. Un
 | `notes/SQL_NOTES_TRANSACTIONS.pdf` | LEAD (next row, days until the next event), LAG inside a group, a monthly report; then transactions: BEGIN, COMMIT, ROLLBACK, autocommit, the "transaction is aborted" message, SAVEPOINT, ACID with a two-tab demonstration. 13 practice questions with answers. |
 | `notes/SQL_NOTES_NORMALIZATION.pdf` | A recap of COMMIT, ROLLBACK and SAVEPOINT (when to use which); catching errors in a DO block (EXCEPTION, RAISE NOTICE, SQLERRM); then normalization: why one big sheet answers wrongly, first normal form and the update / insertion / deletion anomalies, second normal form (CREATE TABLE AS, composite keys), third normal form (an instructors table linked by id), checking nothing was lost with joins and EXCEPT. 15 practice questions with answers. |
 | `notes/SQL_NOTES_VIEWS.pdf` | The ER diagram (boxes, lines, 1 and N, many-to-many through a middle table); views: CREATE VIEW, reading a view like a table, why it is always current, CREATE OR REPLACE (add columns only), DROP VIEW, hiding columns and rows, changing data through a one-table view, WITH CHECK OPTION, what a view depends on; materialized views: CREATE MATERIALIZED VIEW, why it does not follow the data, REFRESH, a monthly report. 15 practice questions with answers. |
+| `notes/SQL_NOTES_FUNCTIONS.pdf` | Functions in PL/pgSQL: CREATE FUNCTION, calling a function inside a SELECT and on every row, parameters, DECLARE and SELECT INTO, IF / ELSIF / ELSE, return types (TEXT, NUMERIC, INT, BOOLEAN, DATE), RETURNS TABLE read with SELECT * FROM, DEFAULT values, CREATE OR REPLACE, DROP FUNCTION, a function that inserts and catches its own errors; three LeetCode problems (176, 177 Nth Highest Salary as a function, 1873, 1667) solved with the day's tools. 15 practice questions with answers, plus 5 LeetCode problems to submit. |
+| `notes/SQL_NOTES_PROCEDURES.pdf` | Stored procedures (one-hour class): CREATE PROCEDURE and CALL, why SELECT refuses a procedure, IN parameters, the class-8 money transfer as one CALL, an UPDATE that silently matches no row, RAISE EXCEPTION for your own rules, IF NOT FOUND, OUT and INOUT parameters (and the NULL placeholder in the CALL), COMMIT inside a procedure and the two cases where it is refused. 12 practice questions with answers. |
+| `notes/SQL_NOTES_INDEXES_SECURITY.pdf` | Query plans: EXPLAIN and EXPLAIN ANALYZE, reading cost / rows / actual time / Rows Removed by Filter, Seq Scan on a 100,000-row table; indexes: CREATE INDEX, Index Scan, Bitmap Heap Scan + Bitmap Index Scan, when the planner ignores an index (most rows wanted, a function around the column, a one-page table), an index removing a sort, what an index costs in space and on every INSERT, DROP INDEX, B-tree vs hash (GIN, GiST, BRIN by name); access control: CREATE ROLE, SET ROLE / RESET ROLE, GRANT, REVOKE, a LOGIN role made a member of a group, a view as a security tool, SECURITY DEFINER on a procedure. 15 practice questions with answers. |
 
 ## Setting up the tables (do this once, and again whenever your tables break)
 
 1. Open pgAdmin → **Servers → PostgreSQL 17** → enter the password you chose when you installed PostgreSQL.
 2. If you do not have a database called `sql_class` yet: right-click **Databases → Create → Database**, name it `sql_class`, Save.
 3. Click `sql_class` once so it is highlighted → menu **Tools → Query Tool**. The tab title must show `sql_class`.
-4. Open `setup/class10_setup.sql` in Notepad, select all, copy, paste into the Query Tool.
-5. Press **F5**. The Messages tab may first say *WARNING: there is no transaction in progress* and a few *NOTICE: view "…" does not exist, skipping* lines (both fine: the file first closes any open transaction and removes views that may not be there yet), then *Query returned successfully*.
-6. Right-click **Tables → Refresh**. You should see: students, courses, enrollments, payments, accounts, admissions_sheet, admissions_1nf, students_n, courses_n, enrollments_n, instructors_n, customers, orders, orders_bad, shirts, trousers, morning_batch, evening_batch.
+4. Open `setup/class13_setup.sql` in Notepad, select all, copy, paste into the Query Tool.
+5. Press **F5**. It takes a second or two (it builds a table of 100,000 rows). The Messages tab may first say *WARNING: there is no transaction in progress* and a few *NOTICE: … does not exist, skipping* lines (all fine: the file first closes any open transaction and removes things that may not be there yet), then `ANALYZE` and *Query returned successfully*.
+6. Right-click **Tables → Refresh**. You should see: students, courses, enrollments, payments, accounts, admissions_sheet, admissions_1nf, students_n, courses_n, enrollments_n, instructors_n, lc_employee, lc_employees, lc_users, receipts, customers, orders, orders_bad, shirts, trousers, morning_batch, evening_batch.
 
-`class10_setup.sql` builds the **current** state of all tables, removes every view and materialized view, and is safe to run as many times as you like. The older files are kept only if you want to replay an earlier class exactly as it was:
+`class13_setup.sql` builds the **current** state of all tables, removes every view and materialized view, removes **every function and procedure** you have written (so the names in the class files are free again), removes the roles made in class 13 (reception, ravi, auditor, finance) and the indexes added to receipts, and is safe to run as many times as you like. The older files are kept only if you want to replay an earlier class exactly as it was:
 
 | Setup file | Builds the tables as they were at |
 |---|---|
@@ -47,7 +50,10 @@ Click the green **Code** button at the top of this page → **Download ZIP**. Un
 | `setup/class7_setup.sql` | the start of class 7 |
 | `setup/class8_setup.sql` | the start of class 8 (adds the accounts table) |
 | `setup/class9_setup.sql` | the start of class 9 (adds admissions_sheet and admissions_1nf) |
-| `setup/class10_setup.sql` | the start of class 10 (adds the four tables designed in class 9, ready-made; removes all views) — **use this one** |
+| `setup/class10_setup.sql` | the start of class 10 (adds the four tables designed in class 9, ready-made; removes all views) |
+| `setup/class11_setup.sql` | the start of class 11 (adds three small LeetCode tables, lc_employee, lc_employees, lc_users; also removes the functions written in class 11) |
+| `setup/class12_setup.sql` | the start of class 12 (same tables; removes every function and procedure) |
+| `setup/class13_setup.sql` | the start of class 13 (adds receipts, 100,000 rows made by a formula, identical on every computer; removes the class-13 roles and every function, procedure and view; ends with ANALYZE) — **use this one** |
 
 ## Replaying a class with the snippets
 
@@ -57,6 +63,12 @@ Click the green **Code** button at the top of this page → **Download ZIP**. Un
 4. Compare your result with the comment above the statement.
 
 Do not run the whole file at once. Some statements are marked `FAILS ON PURPOSE`; the first error cancels everything else in the run.
+
+In class 13, an `EXPLAIN` statement returns its **plan** in Data Output, one line per row, under a column called QUERY PLAN (widen the column). Compare the **shape** of your plan with the comment (Seq Scan, Index Scan, Bitmap Heap Scan, Limit); the cost numbers and milliseconds depend on your computer and will differ. `EXPLAIN ANALYZE` really runs the statement. Part S switches you into a less powerful role with `SET ROLE`; every such step ends with `RESET ROLE`. If something says *permission denied* when it should not, run `RESET ROLE;` and try again.
+
+From class 12 on, some statements **create procedures**, run with `CALL`. A `CREATE PROCEDURE` is one statement from `CREATE` down to `$$ LANGUAGE plpgsql;`. A procedure's messages appear in the Messages tab; a procedure with an OUT parameter also shows one row in Data Output. Procedures appear in pgAdmin under **Procedures** (not Functions) after a right-click → Refresh.
+
+From class 11 on, some statements **create functions**. A `CREATE FUNCTION` is one statement from `CREATE` down to the line `$$ LANGUAGE plpgsql;`: highlight all of it. Functions stay in the database; later statements call functions made by earlier ones, so run them in order. Re-running the setup removes them. New functions appear in pgAdmin's tree after you right-click **Functions → Refresh**.
 
 From class 10 on, some statements **create views** that stay in the database, and a later statement often reads a view made by an earlier one: run them in the order written. Re-running the setup removes every view. New views appear in pgAdmin's tree only after you right-click **Views → Refresh**.
 
@@ -73,6 +85,9 @@ From class 8 on, some steps are **transactions**: `BEGIN;`, then one or more cha
 | 8 | LEAD, LAG inside a group, monthly report; transactions: BEGIN, COMMIT, ROLLBACK, SAVEPOINT, ACID | `class8_setup.sql` | `snippets/class8_inclass_snippets.sql` (practice set at the bottom) | Notes 7 (Transactions) |
 | 9 | Recap of COMMIT / ROLLBACK / SAVEPOINT; catching errors in a DO block; normalization: 1NF, 2NF, 3NF | `class9_setup.sql` | `snippets/class9_inclass_snippets.sql` (practice set at the bottom; Parts S and T build four tables step by step, run them in order) | Notes 8 (Normalization) |
 | 10 | The ER diagram; views: CREATE, OR REPLACE, DROP, changing data through a view; materialized views and REFRESH | `class10_setup.sql` | `snippets/class10_inclass_snippets.sql` (practice set at the bottom; run Parts V and M in order) | Notes 9 (Views) |
+| 11 | Functions in PL/pgSQL: parameters, variables, IF, return types, RETURNS TABLE, DEFAULT, OR REPLACE, DROP, a function with EXCEPTION; LeetCode 176, 177, 1873, 1667 | `class11_setup.sql` | `snippets/class11_inclass_snippets.sql` (practice set at the bottom; run Parts F, D, T, C, L in order) | Notes 10 (Functions) |
+| 12 | Stored procedures (one hour): CREATE PROCEDURE, CALL, IN / OUT / INOUT parameters, RAISE EXCEPTION, IF NOT FOUND, COMMIT inside a procedure | `class12_setup.sql` | `snippets/class12_inclass_snippets.sql` (practice set at the bottom; run Parts P, T, O, C in order) | Notes 11 (Procedures) |
+| 13 | Query plans: EXPLAIN, EXPLAIN ANALYZE; indexes: CREATE INDEX, when the planner uses one and when it does not, their cost, DROP INDEX, B-tree vs hash; access control: roles, GRANT, REVOKE, SET ROLE, a view and a procedure as security tools | `class13_setup.sql` | `snippets/class13_inclass_snippets.sql` (practice set at the bottom; run the setup again before it; run Parts E, I, S in order) | Notes 12 (Indexes and Security) |
 
 ## Three rules for pgAdmin
 
@@ -84,13 +99,37 @@ From class 8 on, some steps are **transactions**: `BEGIN;`, then one or more cha
 
 | You see | Do this |
 |---|---|
-| `relation "students" does not exist` or `relation "accounts" does not exist` | Check the tab title says `sql_class`, then run `class10_setup.sql` again |
-| `relation "students_n" does not exist` | Run `class10_setup.sql`: it creates the four class-9 tables ready-made. (If you are replaying class 9 with `class9_setup.sql`, run the REBUILD block in `class9_inclass_snippets.sql` instead) |
+| `relation "students" does not exist` or `relation "accounts" does not exist` | Check the tab title says `sql_class`, then run `class13_setup.sql` again |
+| `relation "students_n" does not exist` | Run `class13_setup.sql`: it creates the four class-9 tables ready-made. (If you are replaying class 9 with `class9_setup.sql`, run the REBUILD block in `class9_inclass_snippets.sql` instead) |
+| `relation "receipts" does not exist` (class 13) | The receipts table comes only with `class13_setup.sql`. Run it |
 | `relation "students_n" already exists` (class 9) | A build step was run twice. Run `class9_setup.sql` (it drops the four tables), then start Part S again |
-| `duplicate key value violates unique constraint` when running a snippet | The row already exists. Run `class10_setup.sql` to reset, then try again |
+| `duplicate key value violates unique constraint` when running a snippet | The row already exists. Run `class13_setup.sql` to reset, then try again |
 | Nothing appears after F5 | You are on the Messages tab. Click Data Output |
 | A `NOTICE` from a DO block does not appear | You are on the Data Output tab. Click Messages |
-| A result does not match the comment | Run `class10_setup.sql` to reset the data, then re-run the statement |
+| A result does not match the comment | Run `class13_setup.sql` to reset the data, then re-run the statement |
+| An EXPLAIN plan has different numbers from the comment (class 13) | Normal. Cost and milliseconds depend on the computer; only the shape (Seq Scan, Index Scan, Bitmap …) should match |
+| `Seq Scan` where the comment says `Index Scan` (class 13) | The index is missing: not created, misspelt, or already dropped. List the indexes with the I3 query and create it again |
+| `Index Scan` on a tiny table where the comment says `Seq Scan` (class 13) | The planner has no statistics for the table yet. Run `ANALYZE;` and EXPLAIN again |
+| `permission denied for table …` on something that worked a moment ago (class 13) | You are still inside a `SET ROLE`. Run `RESET ROLE;` |
+| `must be owner of table receipts` or `must be owner of procedure …` (class 13) | Same thing: still inside a `SET ROLE`. Run `RESET ROLE;` |
+| `permission denied for schema public` when a role tries CREATE TABLE (class 13) | Expected: ordinary roles may not create objects in the public schema (PostgreSQL 15 and later). Run `RESET ROLE;` |
+| `role "reception" already exists` (class 13) | Left over from an earlier run. Run `class13_setup.sql` (it removes the four class roles), or `DROP OWNED BY reception; DROP ROLE reception;` |
+| `role "…" cannot be dropped because some objects depend on it` (class 13) | The role still holds grants. Run `DROP OWNED BY role_name;` first, then `DROP ROLE role_name;` |
+| `unterminated dollar-quoted string` (class 11) | Only part of a CREATE FUNCTION was highlighted. Highlight from `CREATE` to `$$ LANGUAGE plpgsql;` |
+| `function "x" already exists with same argument types` | The CREATE was run twice, or (class 12) yesterday's function of that name is still there. Run `class13_setup.sql`, or use `CREATE OR REPLACE` |
+| `x() is a procedure` … `To call a procedure, use CALL.` | You wrote SELECT on a procedure. Write `CALL x();` |
+| `x(...) is not a procedure` | You wrote CALL on a function. Write `SELECT x(...);` |
+| `procedure x(integer, integer) does not exist` and x has an OUT parameter | The OUT slot needs a placeholder in the call: add `NULL` in its position |
+| `syntax error at or near "INT"` right after RETURNS | A procedure has no RETURNS. Remove it; use an OUT parameter to report a value |
+| `invalid transaction termination` | A COMMIT inside a procedure while a transaction is already open (a BEGIN you typed, or Auto commit switched off), or a COMMIT inside a function, which is never allowed. Run `ROLLBACK;`, tick Auto commit, CALL again |
+| `function x(integer) does not exist` | Wrong type or number of values in the call, or a typo in the name. `'42'` is text, `42` is a number |
+| `control reached end of function without RETURN` | An IF with no ELSE and nothing after END IF. Add a RETURN for the other case, with CREATE OR REPLACE |
+| `cannot change return type of existing function` | OR REPLACE with a different RETURNS. `DROP FUNCTION name(types);` first |
+| `column reference "x" is ambiguous` inside a function | An output column or parameter has the same name as a table column. Give the table a short name and write s.x |
+| Rows come back as `(5,Sara)` | A RETURNS TABLE function was used in the column list. Write `SELECT * FROM name(...)` |
+| A function you created is not in the tree | pgAdmin does not refresh by itself. Right-click **Functions** → Refresh |
+| LeetCode says Wrong Answer on 176 / 177 when there is no such salary | Your query returns 0 rows; the site wants 1 row holding null. Wrap the query as a subquery inside `SELECT ( ... ) AS heading` with no FROM (see L3 and L6) |
+| LeetCode says Wrong Answer though the rows look right | The column heading differs from the one asked for, or the editor is set to MySQL. Alias exactly as the problem names the column; choose PostgreSQL in the language menu |
 | `relation "enrollment_details" does not exist` (class 10) | The view was not created yet, or the setup removed it. Run the CREATE VIEW statement (V2, then V8) again |
 | `relation "enrollment_details" already exists` (class 10) | The CREATE VIEW was run twice. Continue; or `DROP VIEW enrollment_details;` and create it again |
 | A view you created is not in the tree | pgAdmin does not refresh by itself. Right-click **Views** (or **Materialized Views**) → Refresh |
